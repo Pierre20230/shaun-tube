@@ -78,6 +78,7 @@
       <ul>
         <li data-t="imp1"></li>
         <li data-t="imp2"></li>
+        <li data-t="imp5"></li>
         <li data-t="imp3"></li>
         <li data-t="imp4"></li>
       </ul>
@@ -93,9 +94,13 @@ const FIXE = {
   collerette: 25,      // rayon des deux collerettes (Ø50)
   epTube: 2.5,         // épaisseur de la collerette côté tête
   epBouchon: 3,        // épaisseur de la collerette côté queue
-  trouR: 10, trouDy: 4,// trou de la tête : Ø20, décalé de 4 mm
+  // Trou de la tête, décalé de 4 mm. Le pion de la tête est un cône de 2 mm (Ø20 à la base, Ø19 au bout).
+  // Le trou est le même cône, 0,3 mm plus petit au diamètre, pour que la tête se coince sans colle.
+  trouBas: 9.85, trouHaut: 9.35, trouCone: 2, trouDy: 4,
   paroi: 1.5,          // paroi du tube
-  jeu: 0.05,           // jeu au rayon entre bouchon et tube (0,1 mm au diamètre)
+  // Bouchon en léger cône : 0,1 mm plus petit que le trou du tube au bout (il entre),
+  // 0,2 mm plus gros à la collerette (il se coince). Valeurs au rayon.
+  bouchonBout: -0.05, bouchonBase: 0.10,
   chanfreinTube: 0.79, // petit chanfrein au bout du tube
   bouchonLong: 37, chanfreinBouchon: 2,
   N: 128               // facettes par tour
@@ -159,7 +164,7 @@ function orienter(m) { if (volume(m) < 0) m.T = m.T.map(t => [t[0], t[2], t[1]])
 function tube(d, l) {
   const F = FIXE, re = d / 2, ri = re - F.paroi, e = F.epTube, h = e + l, c = F.chanfreinTube;
   return coudre([
-    cercle(F.trouR, 0, 0, F.trouDy),
+    cercle(F.trouBas, 0, 0, F.trouDy),
     cercle(F.collerette, 0),
     cercle(F.collerette, e),
     cercle(re, e),
@@ -167,17 +172,18 @@ function tube(d, l) {
     cercle(re - c, h),
     cercle(ri, h),
     cercle(ri, e),
-    cercle(F.trouR, e, 0, F.trouDy)
+    cercle(F.trouHaut, e, 0, F.trouDy),
+    cercle(F.trouHaut, F.trouCone, 0, F.trouDy)
   ], true);
 }
 // Bouchon côté queue, posé bouchon en bas ; la collerette est en haut.
 function bouchon(d, l) {
-  const F = FIXE, r = d / 2 - F.paroi - F.jeu, c = F.chanfreinBouchon;
+  const F = FIXE, ri = d / 2 - F.paroi, r0 = ri + F.bouchonBout, r1 = ri + F.bouchonBase, c = F.chanfreinBouchon;
   const lg = Math.min(F.bouchonLong, l - 8), h = lg + F.epBouchon;
   return {
     hauteur: h,
     maille: coudre([
-      cercle(r - c, 0), cercle(r, c), cercle(r, lg),
+      cercle(r0 - c, 0), cercle(r0, c), cercle(r1, lg),
       cercle(F.collerette, lg), cercle(F.collerette, h)
     ], false, [0, 0, 0], [0, 0, h])
   };
@@ -278,6 +284,7 @@ const TEXTES = {
     impTitre: "Printing",
     imp1: "Tube: standing on its flange, no supports.",
     imp2: "Tail: plug down, with supports under the flange.",
+    imp5: "Press fit, no glue: the tail plug is slightly tapered and the head hole is a snug cone. Push firmly until they seat.",
     imp3: "The same file works in Bambu Studio and PrusaSlicer (both tested): walls, infill and tail supports are already set. Other slicers: turn on supports for the tail.",
     imp4: "Bambu Studio may say the file \"is not from Bambu Lab\". You can ignore it: the settings are loaded.",
     errDl: "The file could not be saved here.",
@@ -381,7 +388,7 @@ function maj() {
   courant = { ...v, ps };
   const b = bouchon(v.d, v.l), hq = bornes(ps[1].maille).hi[2];
   $("rTube").textContent = L.tube(nb(v.d), nb(v.d - 2 * FIXE.paroi));
-  $("rBouchon").textContent = L.bouchon(nb(v.d - 2 * FIXE.paroi - 2 * FIXE.jeu), nb(b.hauteur - FIXE.epBouchon));
+  $("rBouchon").textContent = L.bouchon(nb(v.d - 2 * FIXE.paroi + 2 * FIXE.bouchonBout) + " → " + nb(v.d - 2 * FIXE.paroi + 2 * FIXE.bouchonBase), nb(b.hauteur - FIXE.epBouchon));
   $("rHaut").textContent = L.haut(nb(v.l + FIXE.epTube), nb(hq));
   cam.cible[2] = Math.max(v.l + FIXE.epTube, hq) / 2;
   charger(ps); dessiner();
