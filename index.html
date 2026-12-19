@@ -95,8 +95,9 @@ const FIXE = {
   epTube: 2.5,         // épaisseur de la collerette côté tête
   epBouchon: 3,        // épaisseur de la collerette côté queue
   // Trou de la tête, décalé de 4 mm. Le pion de la tête est un cône de 2 mm (Ø20 à la base, Ø19 au bout).
-  // Le trou est le même cône, 0,3 mm plus petit au diamètre, pour que la tête se coince sans colle.
-  trouBas: 9.85, trouHaut: 9.35, trouCone: 2, trouDy: 4,
+  // Le trou est exactement le même cône. Mesure de l'atelier (axe Ø8, trou vertical, X1C, PLA) : à cote égale
+  // l'axe n'entre pas, à +0,1 il est serré à la main. Sur un cône, cote égale = la tête se coince en fin de course.
+  trouBas: 10.0, trouHaut: 9.5, trouCone: 2, trouDy: 4,
   paroi: 1.5,          // paroi du tube
   // Bouchon en léger cône : 0,1 mm plus petit que le trou du tube au bout (il entre),
   // 0,2 mm plus gros à la collerette (il se coince). Valeurs au rayon.
