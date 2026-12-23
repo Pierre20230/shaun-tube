@@ -94,14 +94,14 @@ const FIXE = {
   collerette: 25,      // rayon des deux collerettes (Ø50)
   epTube: 2.5,         // épaisseur de la collerette côté tête
   epBouchon: 3,        // épaisseur de la collerette côté queue
-  // Trou de la tête, décalé de 4 mm. Le pion de la tête est un cône de 2 mm (Ø20 à la base, Ø19 au bout).
-  // Le trou est exactement le même cône. Mesure de l'atelier (axe Ø8, trou vertical, X1C, PLA) : à cote égale
-  // l'axe n'entre pas, à +0,1 il est serré à la main. Sur un cône, cote égale = la tête se coince en fin de course.
-  trouBas: 10.0, trouHaut: 9.5, trouCone: 2, trouDy: 4,
+  // Trou de la tête, décalé de 4 mm. Le pion de la tête est un cylindre Ø20 (biseau d'entrée de 2 mm au bout),
+  // mesuré 19,80 une fois imprimé (PLA noir, 23 déc. 2026). Le trou est un cône sur toute l'épaisseur de la collerette :
+  // Ø20,2 côté tête (le pion entre), Ø19,8 côté tube (il se serre sur une lèvre). Rayons.
+  trouBas: 10.1, trouHaut: 9.9, trouCone: 2.5, trouDy: 4,
   paroi: 1.5,          // paroi du tube
-  // Bouchon en léger cône : 0,1 mm plus petit que le trou du tube au bout (il entre),
-  // 0,2 mm plus gros à la collerette (il se coince). Valeurs au rayon.
-  bouchonBout: -0.05, bouchonBase: 0.10,
+  // Bouchon en léger cône, valeurs au rayon. Mesuré le 23 déc. 2026 (PLA blanc) : dessiné 32,9 -> 33,2, imprimé 32,6 -> 33,0,
+  // dans un tube de 32,9 réel : très serré, s'arrête avant le fond. Base réduite de 0,1 au diamètre.
+  bouchonBout: -0.05, bouchonBase: 0.05,
   chanfreinTube: 0.79, // petit chanfrein au bout du tube
   bouchonLong: 37, chanfreinBouchon: 2,
   N: 128               // facettes par tour
@@ -173,9 +173,8 @@ function tube(d, l) {
     cercle(re - c, h),
     cercle(ri, h),
     cercle(ri, e),
-    cercle(F.trouHaut, e, 0, F.trouDy),
-    cercle(F.trouHaut, F.trouCone, 0, F.trouDy)
-  ], true);
+    cercle(F.trouHaut, e, 0, F.trouDy)
+  ].concat(F.trouCone < e ? [cercle(F.trouHaut, F.trouCone, 0, F.trouDy)] : []), true);
 }
 // Bouchon côté queue, posé bouchon en bas ; la collerette est en haut.
 function bouchon(d, l) {
