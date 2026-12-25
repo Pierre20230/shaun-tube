@@ -119,6 +119,7 @@ const FIXE = {
   epBouchon: 3,        // épaisseur de la collerette côté queue
   manchonLong: 15, pente: 1 / 15, soudure: 30,  // manchon de la tête : longueur, pente au rayon, demi-angle soudé au tube (degrés)
   paroi: 1.5,          // paroi du tube
+  mou: 0.025,          // le tube est un peu plus large que la cote du bouchon (au rayon)
   // Bouchon en léger cône, valeurs au rayon. Mesuré le 23 déc. 2026 (PLA blanc) : dessiné 32,9 -> 33,2, imprimé 32,6 -> 33,0,
   // dans un tube de 32,9 réel : très serré, s'arrête avant le fond. Base réduite de 0,1 au diamètre.
   bouchonBout: -0.05, bouchonBase: 0.05,
@@ -144,9 +145,9 @@ const REGLAGES = {
 // le bouchon a un logement conique (Ø14,10 -> Ø13,80) et s'imprime collerette en bas, sans support.
 const MODELES = {
   // Pion de tête en cône (1 mm de moins au diamètre tous les 7,5 mm) dans un manchon de 15 mm au même cône. « trou » est le rayon à
-  // l'entrée, calculé pour un pion imprimé 0,2 plus petit que le dessin : la tête se coince 1 mm avant de toucher la collerette.
-  shaun: { trou: 9.835, manchon: 12.35, trouDy: 4, pionLong: 20, limites: { dMin: 32, dMax: 48, lMin: 45, lMax: 300 } },
-  gromit: { trou: 12.335, manchon: 14.9, trouDy: 3, pionLong: 27.35, limites: { dMin: 34.5, dMax: 48, lMin: 45, lMax: 300 },
+  // l'entrée, calculé pour un pion et un trou réels 0,53 plus lâches que le dessin (essai du 24 déc. 2026) : la tête se coince 1 à 2 mm avant de toucher la collerette.
+  shaun: { trou: 9.625, manchon: 12.35, trouDy: 4, pionLong: 20, limites: { dMin: 32, dMax: 48, lMin: 45, lMax: 300 } },
+  gromit: { trou: 12.125, manchon: 14.9, trouDy: 3, pionLong: 27.35, limites: { dMin: 34.5, dMax: 48, lMin: 45, lMax: 300 },
     logement: [[5.756, 10.2], [6.7875, 1.95], [8.95, 0]] }
 };
 
@@ -193,7 +194,7 @@ function orienter(m) { if (volume(m) < 0) m.T = m.T.map(t => [t[0], t[2], t[1]])
 // Tube côté tête, posé sur sa collerette. d = diamètre extérieur, l = longueur du tube hors collerette.
 // Le manchon est soudé en haut à la paroi du tube ; partout, 128 rayons partent de l'axe du trou : H (trou), S (manchon), B (paroi intérieure).
 function tube(d, l, modele) {
-  const F = { ...FIXE, ...MODELES[modele] }, re = d / 2, ri = re - F.paroi, e = F.epTube, h = e + l, c = F.chanfreinTube, N = F.N, dy = F.trouDy, m = F.manchonLong;
+  const F = { ...FIXE, ...MODELES[modele] }, re = d / 2, ri = re - F.paroi + F.mou, e = F.epTube, h = e + l, c = F.chanfreinTube, N = F.N, dy = F.trouDy, m = F.manchonLong;
   const V = [], T = [], cle = new Map();
   const pt = p => { const k = p.map(x => Math.round(x * 1e4)).join(); if (!cle.has(k)) { cle.set(k, V.length); V.push(p); } return cle.get(k); };
   const tri = (a, b, c) => { const i = pt(a), j = pt(b), k = pt(c); if (i !== j && j !== k && i !== k) T.push([i, j, k]); };
@@ -262,8 +263,8 @@ function pieces(d, l, queue, modele) {
   const q = fusion(b.maille, queue, b.hauteur);
   const bq = bornes(q);
   return [
-    { nom: "tube_tete", maille: t, pos: [69, 100, 0], reglages: REGLAGES.tube },
-    { nom: "queue", maille: q, pos: [111 - bq.lo[0], 100, 0], reglages: REGLAGES.queue }
+    { nom: "tube_head", maille: t, pos: [69, 100, 0], reglages: REGLAGES.tube },
+    { nom: "tail", maille: q, pos: [111 - bq.lo[0], 100, 0], reglages: REGLAGES.queue }
   ];
 }
 
@@ -335,7 +336,7 @@ const TEXTES = {
     impTitre: "Printing",
     imp1: "Tube: standing on its flange, no supports.",
     imp2: { shaun: "Tail: plug down, with supports under the flange.", gromit: "Plug: flange down, no supports. The brown tail is a separate part, in the model files; it pushes into the plug." },
-    imp5: "Press fit, no glue: the tail plug is slightly tapered and the head pin is a cone that jams in a matching sleeve. Push and twist until it is tight; a gap of about 1 mm behind the head is normal.",
+    imp5: "Press fit, no glue: the tail plug is slightly tapered and the head pin is a cone that jams in a matching sleeve. Push and twist until it is tight; a gap of 1 to 2 mm behind the head is normal.",
     imp3: { shaun: "The same file works in Bambu Studio and PrusaSlicer (both tested): walls, infill and tail supports are already set. Other slicers: turn on supports for the tail.", gromit: "The file is made for Bambu Studio and PrusaSlicer: walls and infill are already set." },
     imp4: "Bambu Studio may say the file \"is not from Bambu Lab\". You can ignore it: the settings are loaded.",
     errDl: "The file could not be saved here.",
@@ -507,7 +508,7 @@ function maj() {
   const ps = pieces(v.d, v.l, queue, modele);
   courant = { ...v, ps };
   const b = (modele === "gromit" ? bouchonLogement : bouchon)(v.d, v.l), hq = bornes(ps[1].maille).hi[2];
-  $("rTube").textContent = L.tube(nb(v.d), nb(v.d - 2 * FIXE.paroi));
+  $("rTube").textContent = L.tube(nb(v.d), nb(v.d - 2 * (FIXE.paroi - FIXE.mou)));
   $("rBouchon").textContent = L.bouchon(nb(v.d - 2 * FIXE.paroi + 2 * FIXE.bouchonBout) + " → " + nb(v.d - 2 * FIXE.paroi + 2 * FIXE.bouchonBase), nb(b.hauteur - FIXE.epBouchon));
   $("rHaut").textContent = L.haut(nb(v.l + FIXE.epTube), nb(hq), modele);
   hautPieces = Math.max(v.l + FIXE.epTube, hq);
