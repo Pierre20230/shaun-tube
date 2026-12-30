@@ -1,4 +1,4 @@
-# Shaun and Gromit – custom tube
+# Toilet Roll Holder Tube Maker
 
 A one-page tool for the 3D-printed sheep and dog toilet paper roll holders.
 Pick the model, enter the hole diameter and the length of your paper roll, check the 3D view,
