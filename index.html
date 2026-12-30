@@ -147,8 +147,11 @@ const MODELES = {
   // Pion de tête en cône (1 mm de moins au diamètre tous les 7,5 mm) dans un manchon de 15 mm au même cône. « trou » est le rayon à
   // l'entrée, calculé pour un pion et un trou réels 0,53 plus lâches que le dessin (essai du 24 déc. 2026) : la tête se coince 1 à 2 mm avant de toucher la collerette.
   shaun: { trou: 9.625, manchon: 12.35, trouDy: 4, pionLong: 20, limites: { dMin: 32, dMax: 48, lMin: 45, lMax: 300 } },
-  gromit: { trou: 12.125, manchon: 14.9, trouDy: 3, pionLong: 27.35, limites: { dMin: 34.5, dMax: 48, lMin: 45, lMax: 300 },
-    logement: [[5.756, 10.2], [6.7875, 1.95], [8.95, 0]] }
+  gromit: { trou: 12.31, manchon: 14.9, trouDy: 3, pionLong: 27.35, limites: { dMin: 34.5, dMax: 48, lMin: 45, lMax: 300 },
+    logement: [[5.756, 10.2], [6.7875, 1.95], [8.95, 0]],
+    // Bouchon : corps plus fin que le tube, il glisse toujours ; seules trois nervures de 12 mm près de la collerette serrent, la paroi du tube plie un peu
+    // (essai du 26 déc. 2026 : un cône plein à la cote du tube, posé collerette en bas, se bloque à 27 mm et ne ressort plus)
+    corpsJeu: 0.275, nervure: 0.05, nervureL: 12, nervureEntree: 4, nervureDemi: 3 }
 };
 
 function cercle(r, z, cx, cy) {
@@ -225,12 +228,13 @@ function bouchon(d, l) {
 }
 // Bouchon de Gromit : collerette en bas, logement de la queue creusé dedans.
 function bouchonLogement(d, l) {
-  const F = FIXE, M = MODELES.gromit, ri = d / 2 - F.paroi, r0 = ri + F.bouchonBout, r1 = ri + F.bouchonBase, c = F.chanfreinBouchon, e = F.epBouchon;
+  const F = FIXE, M = MODELES.gromit, rt = d / 2 - F.paroi + F.mou, r0 = rt - M.corpsJeu, r1 = rt + M.nervure, c = F.chanfreinBouchon, e = F.epBouchon;
   const lg = Math.min(F.bouchonLong, Math.floor(l + F.epTube - M.pionLong - 0.5)), h = lg + e;
+  const cr = z => cercle(r0, z).map((p, i) => { let k = ((i * 360 / F.N - 90) % 120 + 180) % 120 - 60, n = Math.abs(k) * F.N / 360, r = n <= M.nervureDemi ? r1 : r0, a = 2 * Math.PI * i / F.N; return [r * Math.cos(a), r * Math.sin(a), z]; });
   return {
     hauteur: h,
     maille: coudre(M.logement.map(([r, z]) => cercle(r, z)).concat([
-      cercle(F.collerette, 0), cercle(F.collerette, e), cercle(r1, e), cercle(r0, h - c), cercle(r0 - c, h)
+      cercle(F.collerette, 0), cercle(F.collerette, e), cr(e), cr(e + M.nervureL), cercle(r0, e + M.nervureL + M.nervureEntree), cercle(r0, h - c), cercle(r0 - c, h)
     ]), false, [0, 0, M.logement[0][1]], [0, 0, h])
   };
 }
@@ -336,7 +340,8 @@ const TEXTES = {
     impTitre: "Printing",
     imp1: "Tube: standing on its flange, no supports.",
     imp2: { shaun: "Tail: plug down, with supports under the flange.", gromit: "Plug: flange down, no supports. The brown tail is a separate part, in the model files; it pushes into the plug." },
-    imp5: "Press fit, no glue: the tail plug is slightly tapered and the head pin is a cone that jams in a matching sleeve. Push and twist until it is tight; a gap of 1 to 2 mm behind the head is normal. These tubes fit the heads of the no-glue models only (sheep version 2 and the dog), not the older sheep heads.",
+    imp5: { shaun: "Press fit, no glue: the tail plug is slightly tapered and the head pin is a cone that jams in a matching sleeve. Push and twist until it is tight; a gap of 1 to 2 mm behind the head is normal. These tubes fit the heads of the no-glue models only (sheep version 2 and the dog), not the older sheep heads.",
+      gromit: "Press fit, no glue: three small ribs near the flange of the tail plug grip the tube. To change the roll, pull the plug by its flange, not by the tail. The head pin is a cone that jams in a matching sleeve. Push and twist until it is tight; a gap of about 1 mm behind the head is normal. These tubes fit the head of the no-glue dog only." },
     imp3: { shaun: "The same file works in Bambu Studio and PrusaSlicer (both tested): walls, infill and tail supports are already set. Other slicers: turn on supports for the tail.", gromit: "The file is made for Bambu Studio and PrusaSlicer: walls and infill are already set." },
     imp4: "Bambu Studio may say the file \"is not from Bambu Lab\". You can ignore it: the settings are loaded.",
     errDl: "The file could not be saved here.",
@@ -509,7 +514,7 @@ function maj() {
   courant = { ...v, ps };
   const b = (modele === "gromit" ? bouchonLogement : bouchon)(v.d, v.l), hq = bornes(ps[1].maille).hi[2];
   $("rTube").textContent = L.tube(nb(v.d), nb(v.d - 2 * (FIXE.paroi - FIXE.mou)));
-  $("rBouchon").textContent = L.bouchon(nb(v.d - 2 * FIXE.paroi + 2 * FIXE.bouchonBout) + " → " + nb(v.d - 2 * FIXE.paroi + 2 * FIXE.bouchonBase), nb(b.hauteur - FIXE.epBouchon));
+  $("rBouchon").textContent = L.bouchon(modele === "gromit" ? nb(v.d - 2 * FIXE.paroi + 2 * FIXE.mou - 2 * MODELES.gromit.corpsJeu) : nb(v.d - 2 * FIXE.paroi + 2 * FIXE.bouchonBout) + " → " + nb(v.d - 2 * FIXE.paroi + 2 * FIXE.bouchonBase), nb(b.hauteur - FIXE.epBouchon));
   $("rHaut").textContent = L.haut(nb(v.l + FIXE.epTube), nb(hq), modele);
   hautPieces = Math.max(v.l + FIXE.epTube, hq);
   charger(ps); if (vueChoisie === "pieces") { cadrer(); dessiner(); }
